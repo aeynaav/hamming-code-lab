@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Hamming Code Lab</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <header>
+
+        <h1>HAMMING CODE LAB</h1>
+
+        <p>Learn. Encode. Detect. Correct.</p>
+
+        <nav>
+
+            <a href="#home">Home</a>
+
+            <a href="#learn">Learn</a>
+
+            <a href="#encoder">Encoder</a>
+
+            <a href="#detector">Error Detector</a>
+
+        </nav>
+
+    </header>
+
+    <main>
+
+        <section id="home" class="hero">
+
+            <h2>Welcome to Hamming Code Lab</h2>
+
+            <p>Discover how computers detect and correct
+
+            errors in binary data.</p>
+
+        </section>
+
+        <section id="learn" class="card">
+
+            <h2>What is Hamming Code?</h2>
+
+            <p>
+
+                Hamming Code is an error detection and
+
+                correction technique used in digital
+
+                communication and computer systems.
+
+            </p>
+
+        </section>
+
+        <section id="encoder" class="card">
+
+            <h2>Hamming Code Encoder</h2>
+
+            <p>Enter 4 binary digits (e.g. 1011).</p>
+
+            <input type="text" id="dataInput"
+
+                   maxlength="4" placeholder="Enter 4 bits">
+
+            <button onclick="encodeData()">Encode</button>
+
+            <p id="encodedResult"></p>
+
+        </section>
+
+        <section id="detector" class="card">
+
+            <h2>Error Detection & Correction</h2>
+
+            <p>Enter a 7-bit Hamming Code.</p>
+
+            <input type="text" id="errorInput"
+
+                   maxlength="7" placeholder="Enter 7 bits">
+
+            <button onclick="detectError()">Check Error</button>
+
+            <p id="errorResult"></p>
+
+        </section>
+
+    </main>
+
+    <footer>
+
+        <p>Hamming Code Lab | Group Project</p>
+
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
