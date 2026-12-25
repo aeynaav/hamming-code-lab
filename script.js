@@ -1,51 +1,239 @@
-function encodeData() {
-    const data = document.getElementById("dataInput").value;
+const $ = (id) => document.getElementById(id);
 
-    if (!/^[01]{4}$/.test(data)) {
-        document.getElementById("encodedResult").innerText =
-            "Please enter exactly 4 binary digits!";
-        return;
-    }
+const state = {
+  parityMode: "even",
+  oddParity: false,
+  detectorBits: []
+};
 
-    const d = data.split("").map(Number);
-
-    const p1 = d[0] ^ d[1] ^ d[3];
-    const p2 = d[0] ^ d[2] ^ d[3];
-    const p4 = d[1] ^ d[2] ^ d[3];
-
-    const code = [
-        p1, p2, d[0], p4, d[1], d[2], d[3]
-    ].join("");
-
-    document.getElementById("encodedResult").innerText =
-        "Encoded Hamming Code: " + code;
+function setText(id, text) {
+  $(id).textContent = text;
 }
 
-function detectError() {
-    const input = document.getElementById("errorInput").value;
+function makeBits(containerId, bits, options = {}) {
+  const container = $(containerId);
+  container.replaceChildren();
 
-    if (!/^[01]{7}$/.test(input)) {
-        document.getElementById("errorResult").innerText =
-            "Please enter exactly 7 binary digits!";
-        return;
+  bits.forEach((bit, index) => {
+    const position = index + 1;
+    const isParity = Hamming.isPowerOfTwo(position);
+    const cell = document.createElement("div");
+    cell.className = `cell ${isParity ? "parity" : "data"}`;
+    cell.dataset.position = position;
+
+    if (options.clickable) {
+      cell.tabIndex = 0;
+      cell.setAttribute("role", "button");
+      cell.setAttribute("aria-label", `Bit at position ${position}, currently ${bit}. Activate to flip.`);
+      cell.addEventListener("click", () => {
+        state.detectorBits[position - 1] = state.detectorBits[position - 1] === "1" ? "0" : "1";
+        renderDetector(false);
+      });
+      cell.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          cell.click();
+        }
+      });
     }
 
-    const b = input.split("").map(Number);
+    const value = document.createElement("span");
+    value.className = "v";
+    value.textContent = bit;
 
-    const s1 = b[0] ^ b[2] ^ b[4] ^ b[6];
-    const s2 = b[1] ^ b[2] ^ b[5] ^ b[6];
-    const s4 = b[3] ^ b[4] ^ b[5] ^ b[6];
+    const label = document.createElement("span");
+    label.className = "n";
+    label.textContent = isParity ? `P${position}` : `#${position}`;
 
-    const errorPosition = s1 + (s2 * 2) + (s4 * 4);
+    cell.append(value, label);
+    container.appendChild(cell);
+  });
+}
 
-    if (errorPosition === 0) {
-        document.getElementById("errorResult").innerText =
-            "No error detected! Code is valid.";
+function highlightParity(position) {
+  const grid = $("encGrid");
+  grid.querySelectorAll(".cell").forEach((cell) => {
+    cell.classList.remove("selected", "covered");
+  });
+
+  const selected = grid.querySelector(`[data-position="${position}"]`);
+  if (selected) selected.classList.add("selected");
+
+  Hamming.positionsForParity(position).forEach((coveredPosition) => {
+    if (coveredPosition <= grid.children.length) {
+      grid.children[coveredPosition - 1].classList.add("covered");
+    }
+  });
+
+  const data = $("dataInput").value.trim();
+  const result = Hamming.encodeHamming(data, state.oddParity);
+  const index = position - 1;
+  const ones = Hamming.positionsForParity(position)
+    .filter((p) => p <= result.total && p !== position)
+    .reduce((count, p) => count + (result.code[p - 1] === "1" ? 1 : 0), 0);
+
+  const required = state.oddParity ? "odd" : "even";
+  setText(
+    "parityNote",
+    `P${position} checks positions ${Hamming.positionsForParity(position).filter((p) => p <= result.total).join(", ")}. ` +
+    `The other checked bits contain ${ones} one${ones === 1 ? "" : "s"}, so P${position} is set to ${result.code[index]} ` +
+    `to keep ${required} parity.`
+  );
+}
+
+function generateCode() {
+  const input = $("dataInput").value.trim();
+  setText("encError", "");
+  $("encOutput").hidden = true;
+
+  if (!/^[01]+$/.test(input)) {
+    setText("encError", "Enter data containing only 0 and 1.");
+    return;
+  }
+  if (input.length < 4 || input.length > 26) {
+    setText("encError", "Enter between 4 and 26 data bits.");
+    return;
+  }
+
+  state.oddParity = $("oddToggle").checked;
+  state.parityMode = state.oddParity ? "odd" : "even";
+  setText("detMode", state.parityMode);
+
+  const result = Hamming.encodeHamming(input, state.oddParity);
+  $("encOutput").hidden = false;
+
+  const original = $("origBits");
+  original.replaceChildren();
+  input.split("").forEach((bit) => {
+    const span = document.createElement("span");
+    span.className = "obit";
+    span.textContent = bit;
+    original.appendChild(span);
+  });
+
+  makeBits("encGrid", result.code.split(""));
+  setText("effText", `${Math.round((input.length / result.total) * 1000) / 10}%`);
+  setText("dSize", `${result.total} bits`);
+  setText("dParity", `${result.r} bits`);
+  setText("dData", `${input.length} bits`);
+  setText("dMode", `${state.parityMode} parity`);
+  setText("parityNote", "Click a parity bit to see the positions it checks.");
+
+  result.parityPositions.forEach((position) => {
+    const cell = $("encGrid").children[position - 1];
+    cell.style.cursor = "pointer";
+    cell.tabIndex = 0;
+    cell.setAttribute("role", "button");
+    cell.setAttribute("aria-label", `Show P${position} parity calculation`);
+    cell.addEventListener("click", () => highlightParity(position));
+    cell.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        highlightParity(position);
+      }
+    });
+  });
+
+  $("errorInput").value = result.code;
+  renderDetector(false);
+}
+
+function renderDetector(showResult) {
+  setText("detError", "");
+  const input = $("errorInput").value.trim();
+
+  if (!/^[01]+$/.test(input)) {
+    $("detOutput").hidden = true;
+    $("fixBtn").disabled = true;
+    setText("detError", "Enter a Hamming code containing only 0 and 1.");
+    return;
+  }
+  if (input.length < 3 || input.length > 31) {
+    $("detOutput").hidden = true;
+    $("fixBtn").disabled = true;
+    setText("detError", "Enter between 3 and 31 code bits.");
+    return;
+  }
+
+  if (state.detectorBits.length !== input.length) {
+    state.detectorBits = input.split("");
+  }
+
+  const bits = state.detectorBits;
+  $("detOutput").hidden = false;
+  makeBits("detGrid", bits, { clickable: true });
+  setText("detMode", state.parityMode);
+
+  if (showResult) {
+    const result = Hamming.syndromeForCode(bits.join(""), state.oddParity);
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    result.checks.forEach((check) => {
+      const chip = document.createElement("span");
+      chip.className = `chip ${check.failed ? "fail" : "ok"}`;
+      chip.textContent = `P${check.parityPosition}: ${check.failed ? "failed" : "passed"}`;
+      chips.appendChild(chip);
+    });
+
+    const message = document.createElement("p");
+    message.className = "result";
+    if (result.syndrome === 0) {
+      message.textContent = "No error detected. The Hamming code has correct parity.";
+      $("fixBtn").disabled = true;
+    } else if (result.syndrome <= bits.length) {
+      message.textContent = `Error detected at position ${result.syndrome}.`;
+      $("fixBtn").disabled = false;
     } else {
-        b[errorPosition - 1] = b[errorPosition - 1] ^ 1;
-
-        document.getElementById("errorResult").innerText =
-            "Error detected at position " + errorPosition +
-            ". Corrected code: " + b.join("");
+      message.textContent = "The checks indicate an invalid or double-bit error pattern.";
+      $("fixBtn").disabled = true;
     }
+
+    $("detResult").replaceChildren(chips, message);
+  } else {
+    $("detResult").replaceChildren();
+    $("fixBtn").disabled = true;
+  }
 }
+
+function checkError() {
+  const input = $("errorInput").value.trim();
+  if (/^[01]+$/.test(input)) state.detectorBits = input.split("");
+  renderDetector(true);
+}
+
+function correctError() {
+  const result = Hamming.syndromeForCode(state.detectorBits.join(""), state.oddParity);
+  if (result.syndrome > 0 && result.syndrome <= state.detectorBits.length) {
+    const position = result.syndrome - 1;
+    state.detectorBits[position] = state.detectorBits[position] === "1" ? "0" : "1";
+    $("errorInput").value = state.detectorBits.join("");
+
+    const resultGrid = $("detGrid");
+    if (resultGrid.children[position]) {
+      resultGrid.children[position].classList.add("fixed");
+    }
+    renderDetector(true);
+  }
+}
+
+$("generateBtn").addEventListener("click", generateCode);
+$("oddToggle").addEventListener("change", generateCode);
+$("sendBtn").addEventListener("click", () => {
+  $("detector").scrollIntoView({ behavior: "smooth" });
+  $("errorInput").focus();
+});
+$("checkBtn").addEventListener("click", checkError);
+$("fixBtn").addEventListener("click", correctError);
+$("randomBtn").addEventListener("click", () => {
+  const length = 4 + Math.floor(Math.random() * 23);
+  $("dataInput").value = Array.from({ length }, () => Math.random() < 0.5 ? "0" : "1").join("");
+  generateCode();
+});
+$("dataInput").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") generateCode();
+});
+$("errorInput").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") checkError();
+});
+
+generateCode();

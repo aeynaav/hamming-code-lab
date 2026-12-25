@@ -1,111 +1,114 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
-    <meta charset="UTF-8">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Hamming Code Lab</title>
-
-    <link rel="stylesheet" href="style.css">
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hamming Code Lab</title>
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
+  <header>
+    <h1>HAMMING CODE LAB</h1>
+    <p>BICS 1302 </p>
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#learn">Learn</a>
+      <a href="#encoder">Encoder</a>
+      <a href="#detector">Error Detector</a>
+    </nav>
+  </header>
 
-    <header>
+  <main>
+    <section id="home" class="hero">
+      <h2>Welcome to Hamming Code Lab</h2>
+      <p>Discover how computers detect and correct errors in binary data.</p>
+    </section>
 
-        <h1>HAMMING CODE LAB</h1>
+    <section id="learn" class="card">
+      <h2>What is Hamming Code?</h2>
+      <p>Hamming code is an error detection and correction technique used in digital communication and computer systems. Extra <strong>parity bits</strong> are added to the data so that a single wrong bit can be found and fixed.</p>
+      <ul>
+        <li>Parity bits sit at the power-of-2 positions: 1, 2, 4, 8...</li>
+        <li>Data bits fill the other positions: 3, 5, 6, 7, 9...</li>
+        <li>Parity bit <em>Pk</em> checks every position whose binary number contains <em>k</em>. For example P2 checks 2, 3, 6, 7, 10, 11...</li>
+        <li>For m data bits, r parity bits are needed where 2<sup>r</sup> &ge; m + r + 1.</li>
+        <li>When checking, the failed checks add up to the <strong>syndrome</strong>, which is the position of the wrong bit.</li>
+      </ul>
+      <p class="example"><strong>Example (even parity):</strong> data 1011 becomes <code>0110011</code>. If bit 6 flips, checks P4 and P2 fail, so the syndrome is 4 + 2 = 6.</p>
+    </section>
 
-        <p>Learn. Encode. Detect. Correct.</p>
+    <section id="encoder" class="card">
+      <h2>Hamming Code Encoder</h2>
+      <p>Enter 4 to 26 data bits (0 and 1 only). The leftmost data bit goes to position 3.</p>
+      <div class="row">
+        <button id="randomBtn" class="icon-btn" title="Random data" aria-label="Random data">&#8644;</button>
+        <input type="text" id="dataInput" value="1011" autocomplete="off" aria-label="Data bits">
+        <button id="generateBtn" class="green">Generate</button>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="oddToggle"> Use <strong>odd parity</strong>
+      </label>
+      <p id="encError" class="error-text" role="alert"></p>
 
-        <nav>
+      <div id="encOutput" hidden>
+        <div class="two-col">
+          <div>
+            <h3>Efficiency</h3>
+            <p>Parity bits take up space, so not all bits carry data. Efficiency is data bits divided by total bits:</p>
+            <p id="effText" class="big"></p>
+          </div>
+          <div>
+            <h3>Details</h3>
+            <dl>
+              <dt>Hamming code size</dt><dd id="dSize"></dd>
+              <dt>Parity bit size</dt><dd id="dParity"></dd>
+              <dt>Data bit size</dt><dd id="dData"></dd>
+              <dt>Parity</dt><dd id="dMode"></dd>
+            </dl>
+          </div>
+        </div>
 
-            <a href="#home">Home</a>
+        <h3>Original data bits</h3>
+        <div id="origBits" class="orig"></div>
 
-            <a href="#learn">Learn</a>
+        <h3>Hamming code</h3>
+        <p class="tip"><strong>Try clicking over the parity bits.</strong> Each one lights up the positions it checks and shows how its value was worked out.</p>
+        <div id="encGrid" class="grid"></div>
+        <p id="parityNote" class="note"></p>
+        <button id="sendBtn" class="blue">Send to error detector</button>
+      </div>
+    </section>
 
-            <a href="#encoder">Encoder</a>
+    <section id="detector" class="card">
+      <h2>Error Detection &amp; Correction</h2>
+      <p>Type a Hamming code (3 to 31 bits) or send one from the encoder. Click any bit to flip it, then check for errors.</p>
+      <div class="row">
+        <input type="text" id="errorInput" autocomplete="off" aria-label="Hamming code to check" placeholder="e.g. 0110011">
+        <button id="checkBtn" class="blue">Check error</button>
+        <button id="fixBtn" class="green" disabled>Correct it</button>
+      </div>
+      <p class="muted">Parity mode: <strong id="detMode">even</strong> (set with the toggle in the encoder)</p>
+      <p id="detError" class="error-text" role="alert"></p>
 
-            <a href="#detector">Error Detector</a>
+      <div id="detOutput" hidden>
+        <div id="detGrid" class="grid"></div>
+        <ul class="legend">
+          <li><span class="sw parity"></span>Parity bit</li>
+          <li><span class="sw data"></span>Data bit</li>
+          <li><span class="sw error"></span>Error found</li>
+          <li><span class="sw fixed"></span>Corrected</li>
+        </ul>
+        <div id="detResult"></div>
+      </div>
+      <p class="muted small">Hamming code can correct only one wrong bit. If two bits are wrong it may point to the wrong position or miss the error.</p>
+    </section>
+  </main>
 
-        </nav>
+  <footer>
+    <p>Hamming Code Lab | Group Project</p>
+  </footer>
 
-    </header>
-
-    <main>
-
-        <section id="home" class="hero">
-
-            <h2>Welcome to Hamming Code Lab</h2>
-
-            <p>Discover how computers detect and correct
-
-            errors in binary data.</p>
-
-        </section>
-
-        <section id="learn" class="card">
-
-            <h2>What is Hamming Code?</h2>
-
-            <p>
-
-                Hamming Code is an error detection and
-
-                correction technique used in digital
-
-                communication and computer systems.
-
-            </p>
-
-        </section>
-
-        <section id="encoder" class="card">
-
-            <h2>Hamming Code Encoder</h2>
-
-            <p>Enter 4 binary digits (e.g. 1011).</p>
-
-            <input type="text" id="dataInput"
-
-                   maxlength="4" placeholder="Enter 4 bits">
-
-            <button onclick="encodeData()">Encode</button>
-
-            <p id="encodedResult"></p>
-
-        </section>
-
-        <section id="detector" class="card">
-
-            <h2>Error Detection & Correction</h2>
-
-            <p>Enter a 7-bit Hamming Code.</p>
-
-            <input type="text" id="errorInput"
-
-                   maxlength="7" placeholder="Enter 7 bits">
-
-            <button onclick="detectError()">Check Error</button>
-
-            <p id="errorResult"></p>
-
-        </section>
-
-    </main>
-
-    <footer>
-
-        <p>Hamming Code Lab | Group Project</p>
-
-    </footer>
-
-    <script src="script.js"></script>
-
+  <script src="hamming.js"></script>
+  <script src="script.js"></script>
 </body>
-
 </html>
