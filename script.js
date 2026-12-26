@@ -183,6 +183,11 @@ function renderDetector(showResult) {
     } else if (result.syndrome <= bits.length) {
       message.textContent = `Error detected at position ${result.syndrome}.`;
       $("fixBtn").disabled = false;
+
+      const wrong = $("detGrid").children[result.syndrome - 1];
+      wrong.style.background = "#e0433f";
+      wrong.style.borderColor = "#e0433f";
+      wrong.querySelectorAll("span").forEach((span) => (span.style.color = "#fff"));
     } else {
       message.textContent = "The checks indicate an invalid or double-bit error pattern.";
       $("fixBtn").disabled = true;
