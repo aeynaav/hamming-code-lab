@@ -208,11 +208,12 @@ function correctError() {
     state.detectorBits[position] = state.detectorBits[position] === "1" ? "0" : "1";
     $("errorInput").value = state.detectorBits.join("");
 
-    const resultGrid = $("detGrid");
-    if (resultGrid.children[position]) {
-      resultGrid.children[position].classList.add("fixed");
-    }
     renderDetector(true);
+
+    const fixed = $("detGrid").children[position];
+    fixed.style.background = "#2eaa66";
+    fixed.style.borderColor = "#2eaa66";
+    fixed.querySelectorAll("span").forEach((s) => (s.style.color = "#fff"));
   }
 }
 
